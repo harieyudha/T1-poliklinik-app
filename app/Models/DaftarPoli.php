@@ -11,6 +11,7 @@ class DaftarPoli extends Model
     protected $fillable = [
         'id_pasien',
         'id_jadwal',
+        'tanggal_jadwal',
         'keluhan',
         'no_antrian'
     ];

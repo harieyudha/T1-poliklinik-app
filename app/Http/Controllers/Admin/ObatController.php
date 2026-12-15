@@ -3,15 +3,32 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exports\ObatExport;
 use App\Models\Obat;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ObatController extends Controller
 {
     public function index()
     {
-        $obats = Obat::all();
+        $obats = Obat::orderBy('nama_obat')->get();
         return view('admin.obat.index', compact('obats'));
+    }
+
+    public function exportExcel()
+    {
+        return Excel::download(new ObatExport(), 'data-obat.xlsx');
+    }
+
+    public function exportPdf()
+    {
+        $obats = Obat::orderBy('nama_obat')->get();
+
+        return Pdf::loadView('admin.exports.obat-pdf', compact('obats'))
+            ->setPaper('a4', 'portrait')
+            ->download('data-obat.pdf');
     }
 
     public function create()
@@ -21,17 +38,14 @@ class ObatController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_obat' => 'required|string',
             'kemasan' => 'required|string',
             'harga' => 'required|integer',
+            'stok' => 'required|integer|min:0',
         ]);
 
-        Obat::create([
-            'nama_obat' => $request->nama_obat,
-            'kemasan' => $request->kemasan,
-            'harga' => $request->harga
-        ]);
+        Obat::create($validated);
 
         return redirect()
             ->route('obat.index')
@@ -48,18 +62,15 @@ class ObatController extends Controller
     }
 public function update(Request $request, string $id)
     {
-        $request->validate([
+        $validated = $request->validate([
             'nama_obat' => 'required|string',
             'kemasan' => 'nullable|string',
             'harga' => 'required|integer',
+            'stok' => 'required|integer|min:0',
         ]);
 
         $obat = Obat::findOrFail($id);
-        $obat->update([
-            'nama_obat' => $request->nama_obat,
-            'kemasan' => $request->kemasan,
-            'harga' => $request->harga
-        ]);
+        $obat->update($validated);
 
         return redirect()
             ->route('obat.index')

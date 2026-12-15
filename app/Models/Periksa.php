@@ -8,6 +8,13 @@ class Periksa extends Model
 {
     protected $table = 'periksa';
 
+    protected function casts(): array
+    {
+        return [
+            'tgl_periksa' => 'datetime',
+        ];
+    }
+
     protected $fillable = [
         'id_daftar_poli',
         'tgl_periksa',

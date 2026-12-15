@@ -3,22 +3,33 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * @property int $id
+ * @property string|null $no_rm
+ * @property string|null $nama
+ * @property string|null $role
+ * @property int|null $id_poli
+ */
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
+    /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
 
+    protected static function booted(): void
+    {
+        static::creating(function (User $user): void {
+            if ($user->role === 'pasien' && !$user->no_rm) {
+                $user->no_rm = static::generateNoRm();
+            }
+        });
+    }
+
     /**
-     * @var list<string> $fillable
+     * @var list<string>
      */
     protected $fillable = [
         'nama',
@@ -29,7 +40,7 @@ class User extends Authenticatable
         'role',
         'id_poli',
         'email',
-        'password'
+        'password',
     ];
 
     /**
@@ -61,5 +72,21 @@ class User extends Authenticatable
     public function jadwalPeriksas()
     {
         return $this->hasMany(JadwalPeriksa::class, 'id_dokter');
+    }
+
+    /**
+     * Buat nomor rekam medis otomatis, format: TahunBulan-Urutan (contoh: 202611-001)
+     */
+    public static function generateNoRm(): string
+    {
+        $prefix = now()->format('Ym');
+
+        $terakhir = static::where('no_rm', 'like', $prefix . '-%')
+            ->orderByDesc('no_rm')
+            ->value('no_rm');
+
+        $urut = $terakhir ? ((int) substr($terakhir, -3)) + 1 : 1;
+
+        return $prefix . '-' . str_pad($urut, 3, '0', STR_PAD_LEFT);
     }
 }

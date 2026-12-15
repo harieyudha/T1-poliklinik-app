@@ -8,8 +8,10 @@ use App\Http\Controllers\Admin\PasienController;
 use App\Http\Controllers\Admin\ObatController;
 use App\Http\Controllers\Dokter\JadwalPeriksaController;
 use App\Http\Controllers\Pasien\PoliController;
+use App\Http\Controllers\Pasien\RiwayatPoliController;
 use App\Http\Controllers\Dokter\PeriksaPasienController;
 use App\Http\Controllers\Dokter\RiwayatPasienController;
+use App\Http\Controllers\ProfileController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -21,10 +23,30 @@ Route::get('/register', [AuthController::class, 'showRegister']);
 Route::post('/register', [AuthController::class, 'register'])->name('register');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+    Route::get('/riwayat-pasien', [RiwayatPasienController::class, 'index'])->name('riwayat-pasien.index');
+    Route::get('/riwayat-pasien/{id}', [RiwayatPasienController::class, 'show'])->name('riwayat-pasien.show');
+    Route::get('/dokter/riwayat-pasien', function () {
+        return redirect()->route('riwayat-pasien.index');
+    });
+    Route::get('/dokter/riwayat-pasien/{id}', function (string $id) {
+        return redirect()->route('riwayat-pasien.show', $id);
+    });
+});
+
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/dashboard', function () {
         return view('admin.dashboard');
     })->name('admin.dashboard');
+
+    Route::get('/dokter/export/excel', [DokterController::class, 'exportExcel'])->name('admin.dokter.export.excel');
+    Route::get('/dokter/export/pdf', [DokterController::class, 'exportPdf'])->name('admin.dokter.export.pdf');
+    Route::get('/pasien/export/excel', [PasienController::class, 'exportExcel'])->name('admin.pasien.export.excel');
+    Route::get('/pasien/export/pdf', [PasienController::class, 'exportPdf'])->name('admin.pasien.export.pdf');
+    Route::get('/obat/export/excel', [ObatController::class, 'exportExcel'])->name('admin.obat.export.excel');
+    Route::get('/obat/export/pdf', [ObatController::class, 'exportPdf'])->name('admin.obat.export.pdf');
 
     Route::resource('polis', AdminPoliController::class);
     Route::resource('dokter', DokterController::class);
@@ -58,6 +80,12 @@ Route::middleware(['auth', 'role:pasien'])->prefix('pasien')->group(function () 
 
     Route::post('/daftar', [PoliController::class, 'submit'])
         ->name('pasien.daftar.submit');
+
+    Route::get('/riwayat-poli', [RiwayatPoliController::class, 'index'])
+        ->name('pasien.riwayat-poli.index');
+
+    Route::get('/riwayat-poli/{id}', [RiwayatPoliController::class, 'show'])
+        ->name('pasien.riwayat-poli.show');
 });
 
 Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->group(function () {
@@ -71,6 +99,4 @@ Route::middleware(['auth', 'role:dokter'])->prefix('dokter')->group(function () 
     Route::post('/periksa-pasien', [PeriksaPasienController::class, 'store'])->name('periksa-pasien.store');
     Route::get('/periksa-pasien/{id}', [PeriksaPasienController::class, 'create'])->name('periksa-pasien.create');
 
-    Route::get('/riwayat-pasien', [RiwayatPasienController::class, 'index'])->name('riwayat-pasien.index');
-    Route::get('/riwayat-pasien/{id}', [RiwayatPasienController::class, 'show'])->name('riwayat-pasien.show');
 });

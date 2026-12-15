@@ -3,17 +3,34 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Exports\DokterExport;
 use App\Models\Poli;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Maatwebsite\Excel\Facades\Excel;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class DokterController extends Controller
 {
     public function index()
     {
-        $dokters = User::where('role', 'dokter')->with('poli')->get();
+        $dokters = User::where('role', 'dokter')->with('poli')->orderBy('nama')->get();
         return view('admin.dokter.index', compact('dokters'));
+    }
+
+    public function exportExcel()
+    {
+        return Excel::download(new DokterExport(), 'data-dokter.xlsx');
+    }
+
+    public function exportPdf()
+    {
+        $dokters = User::where('role', 'dokter')->with('poli')->orderBy('nama')->get();
+
+        return Pdf::loadView('admin.exports.dokter-pdf', compact('dokters'))
+            ->setPaper('a4', 'landscape')
+            ->download('data-dokter.pdf');
     }
 
     public function create()
